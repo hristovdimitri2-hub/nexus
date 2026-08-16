@@ -1,0 +1,41 @@
+# NEXUS Discovery Engine
+
+> AI Research Operating System — Kristo Intelligence
+
+NEXUS Discovery Engine е платформа за AI-управлявани научни изследвания, иновации и бизнес анализ.
+Използва x402 Protocol за микроплащания в USDC.
+
+## Услуги
+
+- NEXUS Discoveries ($49 USDC) — AI-генерирани научни и инженерни открития
+- Knowledge Graph Builder ($39 USDC) — Граф на знанията от публикации и патенти
+- Strategic Engine ($59 USDC) — Стратегически анализ с ROI и риск
+- Business Engine ($69 USDC) — Бизнес моделиране и валидация
+- Innovation Engine ($79 USDC) — Генериране на иновационни идеи
+- Evolution Tracker ($45 USDC) — Проследяване на технологична еволюция
+- Multi-Agent Orchestration ($99 USDC) — Оркестрация на AI агенти
+- NEXUS API Access ($129 USDC) — REST API достъп
+- Custom Research Report ($199 USDC) — Персонализиран изследователски доклад
+
+## API Endpoints
+
+- GET /api/products — Публичен каталог на услуги
+- POST /api/x402/pay — x402 плащане в USDC
+- POST /api/broadcast — Discord/Telegram нотификация
+- POST /api/nexus/sync — Ръчен NEXUS bridge sync
+- GET /api/nexus/discoveries — Списък открития
+- POST /api/nexus/discoveries — Създаване на откритие
+
+## Интеграции
+
+- x402 Protocol (USDC плащания)
+- Discord Webhook (нотификации)
+- Telegram Bot API (нотификации)
+- NEXUS Bridge (6-часова синхронизация)
+- Farcaster Frames (1-click плащане)
+
+## Контакти
+
+- Website: https://nexus.kristo-intelligence.com
+- Products: https://nexus.kristo-intelligence.com/products
+- API Docs: https://nexus.kristo-intelligence.com/openapi.json
