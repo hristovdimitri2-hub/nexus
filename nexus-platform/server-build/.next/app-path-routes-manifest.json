@@ -1,0 +1,19 @@
+{
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/api/auth/login/route": "/api/auth/login",
+  "/api/nexus/agents/route": "/api/nexus/agents",
+  "/api/nexus/analyze/route": "/api/nexus/analyze",
+  "/api/nexus/dashboard/route": "/api/nexus/dashboard",
+  "/api/nexus/discoveries/route": "/api/nexus/discoveries",
+  "/api/nexus/evolution/route": "/api/nexus/evolution",
+  "/api/nexus/feedback/route": "/api/nexus/feedback",
+  "/api/nexus/fetch-external/route": "/api/nexus/fetch-external",
+  "/api/nexus/knowledge-graph/route": "/api/nexus/knowledge-graph",
+  "/api/nexus/knowledge/route": "/api/nexus/knowledge",
+  "/api/nexus/run-scan/route": "/api/nexus/run-scan",
+  "/api/route": "/api",
+  "/login/page": "/login",
+  "/page": "/",
+  "/register/page": "/register"
+}

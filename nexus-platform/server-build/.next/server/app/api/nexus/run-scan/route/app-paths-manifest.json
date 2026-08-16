@@ -1,0 +1,3 @@
+{
+  "/api/nexus/run-scan/route": "app/api/nexus/run-scan/route.js"
+}

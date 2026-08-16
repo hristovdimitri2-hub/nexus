@@ -1,0 +1,19 @@
+{
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/auth/login/route": "app/api/auth/login/route.js",
+  "/api/nexus/agents/route": "app/api/nexus/agents/route.js",
+  "/api/nexus/analyze/route": "app/api/nexus/analyze/route.js",
+  "/api/nexus/dashboard/route": "app/api/nexus/dashboard/route.js",
+  "/api/nexus/discoveries/route": "app/api/nexus/discoveries/route.js",
+  "/api/nexus/evolution/route": "app/api/nexus/evolution/route.js",
+  "/api/nexus/feedback/route": "app/api/nexus/feedback/route.js",
+  "/api/nexus/fetch-external/route": "app/api/nexus/fetch-external/route.js",
+  "/api/nexus/knowledge-graph/route": "app/api/nexus/knowledge-graph/route.js",
+  "/api/nexus/knowledge/route": "app/api/nexus/knowledge/route.js",
+  "/api/nexus/run-scan/route": "app/api/nexus/run-scan/route.js",
+  "/api/route": "app/api/route.js",
+  "/login/page": "app/login/page.js",
+  "/page": "app/page.js",
+  "/register/page": "app/register/page.js"
+}

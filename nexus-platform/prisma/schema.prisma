@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// === NEXUS Discovery Engine - Data Model ===
+
+// Източници на знания (научни публикации, патенти, доклади)
+model KnowledgeSource {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   // "publication", "patent", "report", "dataset"
+  url         String?
+  domain      String   // "physics", "chemistry", "engineering", "math", "medicine"
+  description String?
+  isActive    Boolean  @default(true)
+  lastSyncAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  entries KnowledgeEntry[]
+}
+
+// Индивидуални знания
+model KnowledgeEntry {
+  id          String   @id @default(cuid())
+  title       String
+  summary     String
+  content     String?
+  sourceId    String
+  domain      String
+  tags        String   // JSON array string
+  relevance   Float    @default(0.0) // AI-оценена релевантност 0-1
+  processedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  source    KnowledgeSource @relation(fields: [sourceId], references: [id])
+  discoveries Discovery[]  @relation("KnowledgeToDiscovery")
+  sourceLinks      KnowledgeLink[] @relation("EntryLinks")
+  targetLinks      KnowledgeLink[] @relation("EntryLinksTarget")
+}
+
+// AI-генерирани открития и възможности
+model Discovery {
+  id            String   @id @default(cuid())
+  title         String
+  description   String
+  type          String   // "scientific", "engineering", "business", "hypothesis"
+  status        String   @default("new") // "new", "analyzing", "validated", "archived"
+  priority      Float    @default(0.0) // 0-100 от Strategic Engine
+  marketScore   Float?
+  riskScore     Float?
+  roiScore      Float?
+  feasibility   Float?
+  crossDomains  String   // JSON array - свързани домейни
+  reasoning     String?  // AI-обосновка
+  knowledgeIds  String   // JSON array - свързани знания
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  knowledge   KnowledgeEntry[] @relation("KnowledgeToDiscovery")
+  analyses    Analysis[]
+}
+
+// AI Агенти по научни области
+model Agent {
+  id          String   @id @default(cuid())
+  name        String
+  domain      String   // "physics", "chemistry", "engineering", "math", "medicine", "business"
+  role        String   // "researcher", "analyst", "innovator", "strategist"
+  systemPrompt String
+  model       String   @default("default") // кой AI модел използва
+  isActive    Boolean  @default(true)
+  lastRunAt   DateTime?
+  runCount    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  analyses Analysis[]
+}
+
+// Памет - анализи, опит, предишни резултати
+model Analysis {
+  id          String   @id @default(cuid())
+  type        String   // "innovation", "business", "strategic", "evolution"
+  input       String   // JSON - входни данни за анализа
+  output      String   // JSON - резултат от анализа
+  agentId     String?
+  discoveryId String?
+  quality     Float?   // самооценка на качеството 0-1
+  feedback    String?  // потребителска обратна връзка
+  createdAt   DateTime @default(now())
+
+  agent    Agent?    @relation(fields: [agentId], references: [id])
+  discovery Discovery? @relation(fields: [discoveryId], references: [id])
+}
+
+// Свързки между знания (за knowledge graph)
+model KnowledgeLink {
+  id          String   @id @default(cuid())
+  sourceEntryId String
+  targetEntryId String
+  strength    Float    @default(0.5) // 0-1 сила на връзката
+  type        String   @default("related") // "related", "supports", "contradicts", "extends"
+  createdAt   DateTime @default(now())
+
+  sourceEntry KnowledgeEntry @relation("EntryLinks", fields: [sourceEntryId], references: [id])
+  targetEntry KnowledgeEntry @relation("EntryLinksTarget", fields: [targetEntryId], references: [id])
+}
+
+// Системни настройки и конфигурация
+model SystemConfig {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+  updatedAt DateTime @updatedAt
+}
+
+// Потребители на системата
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  password    String
+  name        String
+  role        String   @default("operator") // "operator", "admin", "viewer"
+  avatar      String?
+  preferences String   @default("{}") // JSON - потребителски настройки
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
