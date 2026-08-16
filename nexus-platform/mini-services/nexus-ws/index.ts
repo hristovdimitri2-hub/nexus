@@ -1,4 +1,4 @@
-import { Server } from 'socket.io'
+﻿import { Server } from 'socket.io'
 import { createServer } from 'http'
 
 const httpServer = createServer((req, res) => {
@@ -35,9 +35,20 @@ const httpServer = createServer((req, res) => {
   res.end(JSON.stringify({ error: 'Not found' }))
 })
 
+// CORS configuration - reads from env, defaults to '*' for development
+const CORS_ORIGIN = process.env.CORS_ORIGIN || '*'
+const allowedOrigins = CORS_ORIGIN.split(',').map(o => o.trim())
+
 const io = new Server(httpServer, {
   cors: {
-    origin: '*',
+    origin: (origin, callback) => {
+      // Allow requests with no origin (server-to-server, curl, etc.)
+      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        callback(null, true)
+      } else {
+        callback(new Error(`Origin ${origin} not allowed by CORS`))
+      }
+    },
     methods: ['GET', 'POST'],
   },
 })
@@ -68,7 +79,7 @@ io.on('connection', (socket) => {
   })
 })
 
-const PORT = 3003
+const PORT = Number(process.env.WS_PORT) || 3003
 httpServer.listen(PORT, () => {
   console.log(`[NEXUS WS] Socket.IO server running on port ${PORT}`)
 })

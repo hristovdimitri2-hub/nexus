@@ -9,6 +9,9 @@ const DEMO_USER = {
   name: 'NEXUS Оператор',
 }
 
+const SESSION_SECRET = process.env.SESSION_SECRET || 'nexus-default-dev-secret-change-in-production-2026'
+const IS_PRODUCTION = process.env.NODE_ENV === 'production'
+
 function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex')
   const derivedKey = crypto.scryptSync(password, salt, 64)
@@ -21,6 +24,26 @@ function verifyPassword(password: string, hash: string): boolean {
   return derivedKey.toString('hex') === key
 }
 
+function signToken(payload: string): string {
+  const hmac = crypto.createHmac('sha256', SESSION_SECRET)
+  hmac.update(payload)
+  const signature = hmac.digest('hex')
+  return `${payload}.${signature}`
+}
+
+function verifyToken(token: string): string | null {
+  const lastDot = token.lastIndexOf('.')
+  if (lastDot === -1) return null
+  const payload = token.substring(0, lastDot)
+  const signature = token.substring(lastDot + 1)
+  const hmac = crypto.createHmac('sha256', SESSION_SECRET)
+  hmac.update(payload)
+  const expectedSignature = hmac.digest('hex')
+  // Use timing-safe comparison to prevent timing attacks
+  if (signature.length !== expectedSignature.length) return null
+  return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature)) ? payload : null
+}
+
 function createSessionCookie(user: { email: string; name: string; role?: string }) {
   const payload = JSON.stringify({
     email: user.email,
@@ -28,8 +51,20 @@ function createSessionCookie(user: { email: string; name: string; role?: string 
     role: user.role || 'operator',
     exp: Date.now() + 86400000,
   })
-  const token = Buffer.from(payload).toString('base64')
-  return token
+  const encodedPayload = Buffer.from(payload).toString('base64')
+  return signToken(encodedPayload)
+}
+
+function parseSessionToken(token: string): { email: string; name: string; role: string } | null {
+  const payloadB64 = verifyToken(token)
+  if (!payloadB64) return null
+  try {
+    const data = JSON.parse(Buffer.from(payloadB64, 'base64').toString())
+    if (data.exp && data.exp < Date.now()) return null
+    return { email: data.email, name: data.name, role: data.role || 'operator' }
+  } catch {
+    return null
+  }
 }
 
 export async function GET() {
@@ -37,13 +72,9 @@ export async function GET() {
     const cookieStore = await cookies()
     const session = cookieStore.get('nexus_session')?.value
     if (!session) return NextResponse.json({ user: null })
-    try {
-      const data = JSON.parse(Buffer.from(session, 'base64').toString())
-      if (data.exp && data.exp < Date.now()) return NextResponse.json({ user: null })
-      return NextResponse.json({ user: { email: data.email, name: data.name, role: data.role || 'operator' } })
-    } catch {
-      return NextResponse.json({ user: null })
-    }
+    const userData = parseSessionToken(session)
+    if (!userData) return NextResponse.json({ user: null })
+    return NextResponse.json({ user: { email: userData.email, name: userData.name, role: userData.role } })
   } catch {
     return NextResponse.json({ user: null })
   }
@@ -57,7 +88,7 @@ export async function POST(req: NextRequest) {
     if (email === DEMO_USER.email && password === DEMO_USER.password) {
       const token = createSessionCookie({ email: DEMO_USER.email, name: DEMO_USER.name, role: 'admin' })
       const response = NextResponse.json({ user: { email: DEMO_USER.email, name: DEMO_USER.name, role: 'admin' } })
-      response.cookies.set('nexus_session', token, { httpOnly: true, secure: false, sameSite: 'lax', maxAge: 86400, path: '/' })
+      response.cookies.set('nexus_session', token, { httpOnly: true, secure: IS_PRODUCTION, sameSite: 'lax', maxAge: 86400, path: '/' })
       return response
     }
 
@@ -74,7 +105,7 @@ export async function POST(req: NextRequest) {
 
       const token = createSessionCookie({ email: user.email, name: user.name, role: user.role })
       const response = NextResponse.json({ user: { email: user.email, name: user.name, role: user.role } })
-      response.cookies.set('nexus_session', token, { httpOnly: true, secure: false, sameSite: 'lax', maxAge: 86400, path: '/' })
+      response.cookies.set('nexus_session', token, { httpOnly: true, secure: IS_PRODUCTION, sameSite: 'lax', maxAge: 86400, path: '/' })
       return response
     } catch {
       // Ако базата данни не е налична, връщаме грешка
@@ -131,7 +162,7 @@ export async function PUT(req: NextRequest) {
         user: { email: user.email, name: user.name, role: user.role },
         message: 'Регистрацията е успешна',
       })
-      response.cookies.set('nexus_session', token, { httpOnly: true, secure: false, sameSite: 'lax', maxAge: 86400, path: '/' })
+      response.cookies.set('nexus_session', token, { httpOnly: true, secure: IS_PRODUCTION, sameSite: 'lax', maxAge: 86400, path: '/' })
       return response
     } catch {
       return NextResponse.json(

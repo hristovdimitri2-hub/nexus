@@ -1,4 +1,4 @@
-import { db } from '../src/lib/db'
+﻿import { db } from '../src/lib/db'
 
 const SOURCES = [
   { name: 'arXiv.org', type: 'publication', domain: 'Физика', url: 'https://arxiv.org' },
@@ -68,13 +68,22 @@ const KNOWLEDGE_ENTRIES = [
   },
 ]
 
+// === 12 AI AGENTS ===
 const AGENTS = [
-  { name: 'Нексус-Физик', domain: 'Физика', role: 'researcher', systemPrompt: 'Експерт физик, анализиращ научни публикации и откриващ нови физични феномени.' },
-  { name: 'Нексус-Химик', domain: 'Химия', role: 'researcher', systemPrompt: 'Експерт химик, анализиращ нови материали и химични процеси с фокус върху индустриална приложимост.' },
-  { name: 'Нексус-Инженер', domain: 'Инженерство', role: 'innovator', systemPrompt: 'Инновативен инженер, преобразуващ научни открития в практични инженерни решения.' },
-  { name: 'Нексус-Математик', domain: 'Математика', role: 'analyst', systemPrompt: 'Математик, специализиран в оптимизационни алгоритми и количествен анализ.' },
-  { name: 'Нексус-Медик', domain: 'Медицина', role: 'researcher', systemPrompt: 'Медицински изследовател, следящ клинични изпитвания и откриващ нови терапевтични възможности.' },
-  { name: 'Нексус-Стратег', domain: 'Бизнес', role: 'strategist', systemPrompt: 'Бизнес стратег, оценяващ пазарен потенциал, рискове и възвръщаемост.' },
+  // Original 6 agents
+  { name: 'Нексус-Физик', domain: 'Физика', role: 'researcher', systemPrompt: 'Експерт физик, анализиращ научни публикации и откриващ нови физични феномени. Специализиран в кондензирана материя, квантова механика и метаматериали.' },
+  { name: 'Нексус-Химик', domain: 'Химия', role: 'researcher', systemPrompt: 'Експерт химик, анализиращ нови материали и химични процеси с фокус върху индустриална приложимост. Специализиран в катализатори, енергийни материали и полимери.' },
+  { name: 'Нексус-Инженер', domain: 'Инженерство', role: 'innovator', systemPrompt: 'Инновативен инженер, преобразуващ научни открития в практични инженерни решения. Специализиран в електроника, материали и digital twin технологии.' },
+  { name: 'Нексус-Математик', domain: 'Математика', role: 'analyst', systemPrompt: 'Математик, специализиран в оптимизационни алгоритми и количествен анализ. Експерт в квантови изчисления и логистична оптимизация.' },
+  { name: 'Нексус-Медик', domain: 'Медицина', role: 'researcher', systemPrompt: 'Медицински изследовател, следящ клинични изпитвания и откриващ нови терапевтични възможности. Специализиран в CRISPR, имунотерапия и прецизна медицина.' },
+  { name: 'Нексус-Стратег', domain: 'Бизнес', role: 'strategist', systemPrompt: 'Бизнес стратег, оценяващ пазарен потенциал, рискове и възвръщаемост. Експерт в комерсиализация на технологии и инвестиционен анализ.' },
+  // 6 new agents for full 12-agent coverage
+  { name: 'Нексус-Астрофизик', domain: 'Физика', role: 'analyst', systemPrompt: 'Астрофизик, анализиращ космически феномени и откриващ приложения на астрофизични открития в инженерството. Специализиран в гравитационни вълни и екзопланети.' },
+  { name: 'Нексус-Биотехнолог', domain: 'Химия', role: 'innovator', systemPrompt: 'Биотехнолог, работещ на границата между химия и биология. Открива нови биоматериали, биокатализатори и устойчиви химични процеси.' },
+  { name: 'Нексус-Роботик', domain: 'Инженерство', role: 'analyst', systemPrompt: 'Експерт по роботика и автоматизация, анализиращ тенденции в автономни системи. Специализиран в AI-управлявани роботи и индустриална автоматизация.' },
+  { name: 'Нексус-Статистик', domain: 'Математика', role: 'researcher', systemPrompt: 'Статистик и data scientist, специализиран в анализ на големи данни, Bayesian методи и прогнозно моделиране на научни тенденции.' },
+  { name: 'Нексус-Фармаколог', domain: 'Медицина', role: 'strategist', systemPrompt: 'Фармаколог и клиничен стратег, оценяващ терапевтичен потенциал на нови съединения. Експерт в клинични изпитвания и регулаторни процеси.' },
+  { name: 'Нексус-Иноватор', domain: 'Бизнес', role: 'innovator', systemPrompt: 'Иновационен консултант, идентифициращ пазарни празнини и нови бизнес модели на базата на научни открития. Специализиран в disruptive иновации и стартъп стратегии.' },
 ]
 
 const DISCOVERIES = [
@@ -121,7 +130,18 @@ const DISCOVERIES = [
 ]
 
 async function seed() {
-  console.log('Seeding NEXUS...')
+  console.log('Seeding NEXUS with 12 agents...')
+
+  // Clean existing data (idempotent re-seed)
+  await db.analysis.deleteMany()
+  await db.knowledgeLink.deleteMany()
+  await db.discovery.deleteMany()
+  await db.knowledgeEntry.deleteMany()
+  await db.knowledgeSource.deleteMany()
+  await db.agent.deleteMany()
+  await db.systemConfig.deleteMany()
+  console.log('Cleared existing data')
+
   const sources = await Promise.all(SOURCES.map(s => db.knowledgeSource.create({ data: s })))
   console.log(`Created ${sources.length} sources`)
 
@@ -135,7 +155,7 @@ async function seed() {
   console.log(`Created ${entries.length} entries`)
 
   const agents = await Promise.all(AGENTS.map(a => db.agent.create({ data: { ...a, model: 'default' } })))
-  console.log(`Created ${agents.length} agents`)
+  console.log(`Created ${agents.length} agents (12-agent full coverage)`)
 
   const discoveries = await Promise.all(
     DISCOVERIES.map((d, i) =>
@@ -160,12 +180,14 @@ async function seed() {
   console.log('Created 4 analysis records')
 
   await Promise.all([
-    db.systemConfig.create({ data: { key: 'engine_version', value: '0.2.0' } }),
+    db.systemConfig.create({ data: { key: 'engine_version', value: '1.0.0' } }),
     db.systemConfig.create({ data: { key: 'scan_interval_hours', value: '6' } }),
     db.systemConfig.create({ data: { key: 'max_discoveries_per_scan', value: '10' } }),
+    db.systemConfig.create({ data: { key: 'agent_count', value: '12' } }),
+    db.systemConfig.create({ data: { key: 'last_cron_scan', value: new Date(0).toISOString() } }),
   ]).catch(() => {})
-  console.log('System config set')
-  console.log('NEXUS seeded!')
+  console.log('System config set (engine_version: 1.0.0, 12 agents)')
+  console.log('NEXUS seeded successfully with 12 agents!')
 }
 
 seed().catch(e => { console.error(e); process.exit(1) }).finally(() => db.$disconnect())

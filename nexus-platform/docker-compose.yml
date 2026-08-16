@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  nexus-app:
+    build: .
+    container_name: nexus-discovery-engine
+    ports:
+      - "3000:3000"
+      - "3003:3003"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:./db/nexus.db
+      - WS_EMIT_URL=http://localhost:3003/api/emit
+      - SESSION_SECRET=${SESSION_SECRET:-nexus-production-secret-change-me-2026}
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
+    volumes:
+      - nexus-db:/app/db
+      - nexus-logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  nexus-cron:
+    build: .
+    container_name: nexus-cron-scanner
+    entrypoint: ["bun", "run", "scripts/cron-scan.ts"]
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:./db/nexus.db
+      - WS_EMIT_URL=http://nexus-app:3003/api/emit
+    volumes:
+      - nexus-db:/app/db
+    restart: "no"
+    depends_on:
+      - nexus-app
+
+volumes:
+  nexus-db:
+  nexus-logs:
