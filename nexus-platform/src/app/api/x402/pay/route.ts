@@ -1,11 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 /**
+ * Kristo Intelligence — bound x402 fee receiver (Base mainnet, chain 8453).
+ * Incoming USDC transfers to this address are detected on-chain by the
+ * Kristo Intelligence API (https://kristo-intelligence-api.onrender.com).
+ */
+const KRISTO_FEE_RECEIVER =
+  process.env.X402_RECEIVER_ADDRESS || '0xd4cdA900839C0FED4374EE37EA0DBE8e4c6fd08f'
+const KRISTO_USDC_CONTRACT =
+  process.env.X402_USDC_CONTRACT || '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
+const KRISTO_CHAIN_ID = 8453
+const KRISTO_API_BASE =
+  process.env.KRISTO_API_URL || 'https://kristo-intelligence-api.onrender.com'
+
+/**
  * POST /api/x402/pay
- * x402 Protocol payment endpoint — генерира payment URL за USDC плащане.
+ * x402 Protocol payment endpoint — returns real on-chain payment details.
  *
- * В реална интеграция това се свързва с x402 facilitator (напр. coinbase x402).
- * Тук връщаме paymentUrl, който клиентът отваря за плащане.
+ * Payments are made in USDC on Base mainnet to the Kristo fee receiver.
+ * The Kristo Intelligence API monitors the receiver via ERC-20 Transfer
+ * event logs and unlocks access automatically once a payment confirms.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -19,34 +33,29 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const facilitatorUrl = process.env.X402_FACILITATOR_URL || 'https://x402.org/pay'
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'
-
-    // x402 payment request — в реална среда се подписва с wallet private key
     const paymentRequest = {
+      protocol: 'x402',
+      version: '1.0',
       serviceId,
       amount,
       currency: currency || 'USDC',
-      network: process.env.X402_NETWORK || 'base-sepolia',
-      callbackUrl: `${baseUrl}/api/x402/verify`,
-      metadata: {
-        service: serviceId,
-        timestamp: Date.now(),
-      },
+      chain: 'base',
+      chainId: KRISTO_CHAIN_ID,
+      receiverAddress: KRISTO_FEE_RECEIVER,
+      tokenContract: KRISTO_USDC_CONTRACT,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(), // 1 час валидност
     }
 
-    // Генерираме payment URL (placeholder — в production се замества с реален x402 facilitator)
-    const paymentUrl = `${facilitatorUrl}?req=${Buffer.from(
-      JSON.stringify(paymentRequest)
-    ).toString('base64url')}`
-
     return NextResponse.json({
-      paymentUrl,
-      serviceId,
-      amount,
-      currency: currency || 'USDC',
-      status: 'pending',
-      expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(), // 15 мин валидност
+      ...paymentRequest,
+      instructions: {
+        step1: `Изпратете точно ${amount} ${currency || 'USDC'} на Base mainnet (chain ${KRISTO_CHAIN_ID}) към ${KRISTO_FEE_RECEIVER}`,
+        step2: 'Изчакайте on-chain потвърждение (~2 секунди на Base)',
+        step3: `Проверете статуса и достъпа през Kristo Intelligence API: ${KRISTO_API_BASE}/api/sales`,
+      },
+      verification: `${KRISTO_API_BASE}/.well-known/x402.json`,
     })
   } catch (error) {
     console.error('[x402/pay] Грешка:', error)
@@ -59,14 +68,18 @@ export async function POST(req: NextRequest) {
 
 /**
  * GET /api/x402/pay
- * Връща x402 protocol metadata за AI агенти.
+ * Връща x402 protocol metadata за AI агенти (реален receiver, Base mainnet).
  */
 export async function GET() {
   return NextResponse.json({
     protocol: 'x402',
     version: '1.0',
     supportedCurrencies: ['USDC'],
-    networks: ['base', 'base-sepolia', 'optimism'],
-    facilitatorUrl: process.env.X402_FACILITATOR_URL || 'https://x402.org',
+    network: 'base',
+    chainId: KRISTO_CHAIN_ID,
+    receiverAddress: KRISTO_FEE_RECEIVER,
+    tokenContract: KRISTO_USDC_CONTRACT,
+    verificationEndpoint: `${KRISTO_API_BASE}/.well-known/x402.json`,
+    paymentDetectedBy: `${KRISTO_API_BASE} (on-chain USDC Transfer monitoring)`,
   })
 }

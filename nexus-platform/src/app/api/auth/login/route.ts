@@ -9,7 +9,28 @@ const DEMO_USER = {
   name: 'NEXUS Оператор',
 }
 
-const SESSION_SECRET = process.env.SESSION_SECRET || 'nexus-default-dev-secret-change-in-production-2026'
+/**
+ * Demo login is DEV-ONLY. In production the hardcoded credentials are
+ * disabled — real users must register through PUT /api/auth/login.
+ */
+const DEMO_LOGIN_ENABLED =
+  process.env.NODE_ENV !== 'production' && process.env.NEXUS_DEMO_LOGIN !== 'false'
+
+/**
+ * Session signing secret. In production the env var is REQUIRED —
+ * a forgeable default secret would let anyone mint admin sessions.
+ */
+function getSessionSecret(): string {
+  const secret = process.env.SESSION_SECRET
+  if (!secret && process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'SESSION_SECRET env var is required in production (use a random 32+ char string).'
+    )
+  }
+  return secret || 'nexus-default-dev-secret-change-in-production-2026'
+}
+
+const SESSION_SECRET = getSessionSecret()
 const IS_PRODUCTION = process.env.NODE_ENV === 'production'
 
 function hashPassword(password: string): string {
@@ -84,8 +105,8 @@ export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json()
 
-    // Фолбек към демо потребителя
-    if (email === DEMO_USER.email && password === DEMO_USER.password) {
+    // Фолбек към демо потребителя (само в development)
+    if (DEMO_LOGIN_ENABLED && email === DEMO_USER.email && password === DEMO_USER.password) {
       const token = createSessionCookie({ email: DEMO_USER.email, name: DEMO_USER.name, role: 'admin' })
       const response = NextResponse.json({ user: { email: DEMO_USER.email, name: DEMO_USER.name, role: 'admin' } })
       response.cookies.set('nexus_session', token, { httpOnly: true, secure: IS_PRODUCTION, sameSite: 'lax', maxAge: 86400, path: '/' })
