@@ -22,6 +22,16 @@ export async function GET(_req: NextRequest) {
       db.discovery.findMany({
         orderBy: { createdAt: 'desc' },
         take: 5,
+        include: {
+          analyses: {
+            where: { agentId: { not: null } },
+            orderBy: { createdAt: 'asc' },
+            take: 1,
+            select: {
+              agent: { select: { id: true, name: true, domain: true } },
+            },
+          },
+        },
       }),
       db.knowledgeEntry.groupBy({
         by: ['domain'],

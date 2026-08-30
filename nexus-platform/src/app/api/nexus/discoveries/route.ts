@@ -19,7 +19,12 @@ export async function GET(req: NextRequest) {
       where,
       orderBy: { priority: 'desc' },
       include: {
-        analyses: true,
+        analyses: {
+          orderBy: { createdAt: 'asc' },
+          include: {
+            agent: { select: { id: true, name: true, domain: true } },
+          },
+        },
       },
     })
 

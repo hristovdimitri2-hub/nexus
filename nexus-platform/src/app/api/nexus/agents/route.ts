@@ -7,14 +7,29 @@ export async function GET() {
     const agents = await db.agent.findMany({
       orderBy: { createdAt: 'desc' },
       include: {
-        analyses: {
-          select: { id: true },
-          take: 1,
-        },
+        _count: { select: { analyses: true } },
       },
     })
 
-    return NextResponse.json(agents)
+    // Брой различни открития, към които всеки агент е допринесъл (чрез анализи)
+    const contributions = await db.analysis.findMany({
+      where: { agentId: { not: null }, discoveryId: { not: null } },
+      select: { agentId: true, discoveryId: true },
+      distinct: ['agentId', 'discoveryId'],
+    })
+    const discoveryCountByAgent: Record<string, number> = {}
+    for (const row of contributions) {
+      if (row.agentId) {
+        discoveryCountByAgent[row.agentId] = (discoveryCountByAgent[row.agentId] || 0) + 1
+      }
+    }
+
+    return NextResponse.json(
+      agents.map((agent) => ({
+        ...agent,
+        discoveriesCount: discoveryCountByAgent[agent.id] || 0,
+      }))
+    )
   } catch (error) {
     console.error('Грешка при извличане на агентите:', error)
     return NextResponse.json(

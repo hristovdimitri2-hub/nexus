@@ -16,6 +16,9 @@ import { Label } from '@/components/ui/label'
 import {
   Lightbulb, Filter, Plus, ChevronRight, TrendingUp, ShieldAlert, Target, Wrench,
 } from 'lucide-react'
+import { DiscoveryDetailDialog, getDiscoveryAgent } from '@/components/nexus/nexus-detail-dialogs'
+
+const DOMAIN_LIST = ['Физика', 'Химия', 'Инженерство', 'Математика', 'Медицина', 'Бизнес']
 
 const TYPE_COLORS: Record<string, string> = {
   scientific: '#10b981', engineering: '#06b6d4', business: '#f59e0b', hypothesis: '#a78bfa',
@@ -38,7 +41,9 @@ export function NexusDiscoveries() {
   const [loading, setLoading] = useState(true)
   const [typeFilter, setTypeFilter] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [domainFilter, setDomainFilter] = useState<string>('all')
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [detailDiscovery, setDetailDiscovery] = useState<any | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [form, setForm] = useState({ title: '', description: '', type: 'scientific' })
 
@@ -119,6 +124,13 @@ export function NexusDiscoveries() {
             {Object.entries(STATUS_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={domainFilter} onValueChange={setDomainFilter}>
+          <SelectTrigger className="w-[150px] bg-[#12141c] border-white/10 text-white/70 text-xs"><Filter className="h-3 w-3 mr-1" /><SelectValue placeholder="Домейн" /></SelectTrigger>
+          <SelectContent className="bg-[#1a1c26] border-white/10">
+            <SelectItem value="all">Всички домейни</SelectItem>
+            {DOMAIN_LIST.map((domain) => <SelectItem key={domain} value={domain}>{domain}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Discovery cards */}
@@ -128,7 +140,9 @@ export function NexusDiscoveries() {
         <Card className="bg-[#12141c] border-white/5"><CardContent className="py-12 text-center text-white/30">Няма открития за показване</CardContent></Card>
       ) : (
         <div className="space-y-3">
-          {discoveries.map((d: any) => (
+          {discoveries
+            .filter((d: any) => domainFilter === 'all' || getDiscoveryAgent(d)?.domain === domainFilter)
+            .map((d: any) => (
             <Card key={d.id} className="bg-[#12141c] border-white/5 hover:border-white/10 transition-all cursor-pointer"
               onClick={() => setExpanded(expanded === d.id ? null : d.id)}>
               <CardContent className="p-4">
@@ -145,6 +159,11 @@ export function NexusDiscoveries() {
                       <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-white/10 text-white/40">
                         {TYPE_LABELS[d.type] || d.type}
                       </Badge>
+                      {getDiscoveryAgent(d) && (
+                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-white/10 text-white/40">
+                          от {getDiscoveryAgent(d)!.name}
+                        </Badge>
+                      )}
                     </div>
                     <p className="text-xs text-white/40 line-clamp-2">{d.description}</p>
 
@@ -185,6 +204,18 @@ export function NexusDiscoveries() {
                             ))}
                           </div>
                         )}
+
+                        {/* Пълни детайли */}
+                        <div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="bg-transparent border-white/10 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
+                            onClick={(e) => { e.stopPropagation(); setDetailDiscovery(d) }}
+                          >
+                            Пълни детайли
+                          </Button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -199,6 +230,13 @@ export function NexusDiscoveries() {
           ))}
         </div>
       )}
+
+      {/* Диалог с пълни детайли за откритие */}
+      <DiscoveryDetailDialog
+        discovery={detailDiscovery}
+        open={!!detailDiscovery}
+        onOpenChange={(o) => { if (!o) setDetailDiscovery(null) }}
+      />
     </div>
   )
 }
